@@ -2,7 +2,7 @@
 name: Build
 on:
   push:
-    branches: [main]
+    branches: [main, s10-linux414-compat]
     paths-ignore: ["**.md", ".github/ISSUE_TEMPLATE/**"]
   pull_request: # always, because main waits for these checks; where only texts have changed the app is left out
   workflow_dispatch:
