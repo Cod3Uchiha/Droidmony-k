@@ -20,7 +20,7 @@ static int proc_state(u32 pid,u64*start){
   char*w=path+6; while(k)*w++=num[--k]; memcpy(w,"/stat",6);
   i64 fd=sc(N_openat,-100,(u64)path,02000000); if(fd==-2)return -1; if(fd<0)return 0;
   char b[768]; i64 n=sc(N_read,fd,(u64)b,sizeof(b)-1); sc(N_close,fd); if(n<=0)return 0; b[n]=0;
-  char*q=b+n; while(q>b&&q[-1]!=')')q--; if(q<=b||q[0]!=')')return 0; q++;
+  char*q=b+n; while(q>b&&q[-1]!=')')q--; if(q<=b||q[-1]!=')')return 0;
   while(*q==' ')q++; if(!*q)return 0; char state=*q++; if(state=='Z'||state=='X')return -1;
   // The first token after state is field 4; starttime is field 22.
   for(int field=4;field<=22;field++){
