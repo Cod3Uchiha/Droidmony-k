@@ -20,6 +20,15 @@ The supplied device log was reported to contain:
 
 These observations need to be reproduced against a clean log captured from the exact APK and runtime revision used on the phone. A SceneBoard timeout is a symptom, not proof that `pread()` itself is defective.
 
+## Implemented on the experimental branch
+
+- Added a non-destructive fixed-address mapping fallback for kernels without `MAP_FIXED_NOREPLACE` (Linux 4.17+). The fallback first reserves the requested range and only then replaces that reservation with `MAP_FIXED`; it never uses `MAP_FIXED` on an unowned range.
+- Added a `/proc/<pid>/stat` polling fallback when `pidfd_open` is unavailable or denied. It records process start time to avoid treating a recycled PID as the original process.
+- Applied the mapping fallback to the shared arena and fixed-address ELF loading.
+- The app's experimental minimum is now Linux 4.14, matching this compatibility target.
+
+These changes are not yet confirmed on the SM-G973U. Build and runtime tests remain required before calling the device supported.
+
 ## Compatibility work plan
 
 1. Record the exact APK version, runtime commit, ABI, kernel release, SELinux state, and whether Shizuku is connected.
@@ -33,6 +42,6 @@ These observations need to be reproduced against a clean log captured from the e
 
 ## Current conclusion
 
-The README's Linux 4.19 minimum is a documented blocker for this device. The available startup symptoms also indicate host permission / sandbox problems. Lowering the version check alone is not a compatibility patch, and an unprivileged APK cannot manufacture missing kernel privileges.
+The upstream README's Linux 4.19 minimum is the baseline for the unmodified project. This branch adds fallbacks for the two identified kernel-version dependencies (fixed non-replacing mappings and pidfd process monitoring), but does not bypass Android permissions, SELinux, or seccomp. The reported `SetKernelPerm` message is not present in the inspected source tree and still needs to be matched to the exact installed APK/runtime version.
 
-No runtime behavior is changed by this document. The next code change should follow inspection of the complete syscall dispatcher, the `SetKernelPerm` implementation, and the build configuration in this repository.
+The branch must pass CI and then be tested on the SM-G973U. In particular, verify container creation, process exit cleanup, ELF loading, sandbox isolation, storage extraction, graphics startup, and repeat startup. Until those tests pass, this is an experimental compatibility implementation, not a confirmed device fix.
