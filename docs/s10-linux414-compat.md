@@ -42,6 +42,6 @@ These changes are not yet confirmed on the SM-G973U. Build and runtime tests rem
 
 ## Current conclusion
 
-The upstream README's Linux 4.19 minimum is the baseline for the unmodified project. This branch adds fallbacks for the two identified kernel-version dependencies (fixed non-replacing mappings and pidfd process monitoring), but does not bypass Android permissions, SELinux, or seccomp. The reported `SetKernelPerm` message is not present in the inspected source tree and still needs to be matched to the exact installed APK/runtime version.
+The upstream README's Linux 4.19 minimum is the baseline for the unmodified project. This branch adds fallbacks for the two identified kernel-version dependencies (fixed non-replacing mappings and pidfd process monitoring), but does not bypass Android permissions, SELinux, or seccomp. The reported `SetKernelPerm` message was not located in the app/runtime files inspected so far; it still needs to be matched to the exact installed APK/runtime version.
 
 The branch must pass CI and then be tested on the SM-G973U. In particular, verify container creation, process exit cleanup, ELF loading, sandbox isolation, storage extraction, graphics startup, and repeat startup. Until those tests pass, this is an experimental compatibility implementation, not a confirmed device fix.
