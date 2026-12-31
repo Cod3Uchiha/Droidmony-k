@@ -21,7 +21,7 @@ static i64 openg(const char*p){ char b[600]; if(rootlen+strlen(p)>=600)return -E
 static int load(const char*p,Img&r,bool libc){ i64 fd=openg(p); if(fd<0)return fd; Eh e; if(sc(N_pread,fd,(u64)&e,64,0)!=64||*(u32*)e.id!=0x464c457f||e.mach!=183||e.phnum>24){ sc(N_close,fd); return -8; }
   Ph h[24]; sc(N_pread,fd,(u64)h,e.phnum*56,e.phoff); u64 lo=~0ul,hi=0; r.interp[0]=0; r.phdr=0; for(int i=0;i<e.phnum;i++){ if(h[i].type==1){ if(h[i].va<lo)lo=h[i].va; if(h[i].va+h[i].msz>hi)hi=h[i].va+h[i].msz; } if(h[i].type==3&&h[i].fsz<200)sc(N_pread,fd,(u64)r.interp,h[i].fsz,h[i].off); }
   lo&=~4095ul; hi=(hi+4095)&~4095ul; u64 isl=0; i64 ifd=-1; if(libc){ char q[256]; int n=strlen(p); memcpy(q,p,n); memcpy(q+n,".stubs",7); ifd=openg(q); if(ifd>=0)isl=(sc(N_lseek,ifd,0,2)+4095)&~4095ul; else say("msh: %s missing, all calls go through signals\n",q); }
-  u64 m=sc(N_mmap,e.type==2?lo:0,hi-lo+isl,0,0x22|(e.type==2?0x100000:0),-1,0); if(m>-4096ul)return (int)m; r.base=m-lo;
+  u64 m=e.type==2?map_fixed_noreplace(lo,hi-lo+isl,0,0x22,-1,0):sc(N_mmap,0,hi-lo+isl,0,0x22,-1,0); if(m>-4096ul)return (int)m; r.base=m-lo;
   for(int i=0;i<e.phnum;i++)if(h[i].type==1){ int pr=(h[i].flags&4?1:0)|(h[i].flags&2?2:0)|(h[i].flags&1?4:0); u64 a=r.base+(h[i].va&~4095ul),fe=r.base+h[i].va+h[i].fsz,me=r.base+h[i].va+h[i].msz,fpe=(fe+4095)&~4095ul;
     if(h[i].fsz){ i64 k=sc(N_mmap,a,fe-a,pr,0x12,fd,h[i].off&~4095ul); if(k<0&&k>-4096)return k; } else fpe=a; if(me>fe){ if((pr&2)&&fe<fpe)memset((void*)fe,0,fpe-fe); u64 z=(me+4095)&~4095ul; if(z>fpe)sc(N_mmap,fpe,z-fpe,pr,0x32,-1,0); }
     if(e.phoff>=h[i].off&&e.phoff<h[i].off+h[i].fsz)r.phdr=r.base+h[i].va+e.phoff-h[i].off; }

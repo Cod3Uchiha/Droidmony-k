@@ -56,8 +56,8 @@ object Limits {
     /** An Adreno or a Mali can draw it: the driver of the first is /dev/kgsl-3d0, of the second /dev/mali0. */
     val gpu = java.io.File("/dev/mali0").exists() || Build.SOC_MANUFACTURER.let { it.equals("QTI", true) || it.equals("Qualcomm", true) } || java.io.File("/dev/kgsl-3d0").exists()
     val kernel: String = android.system.Os.uname().release
-    /** Linux 4.19: the runtime puts programs at fixed places with MAP_FIXED_NOREPLACE (4.17), and learns of a dead process by pidfd_open, which Qualcomm's 4.19 has. */
-    val kernelGood = kernel.split('.', '-').mapNotNull { it.toIntOrNull() }.let { it.size > 1 && (it[0] > 4 || it[0] == 4 && it[1] >= 19) }
+    /** Linux 4.14 on this experimental branch: fixed mappings and process watching have fallbacks for older kernels. */
+    val kernelGood = kernel.split('.', '-').mapNotNull { it.toIntOrNull() }.let { it.size > 1 && (it[0] > 4 || it[0] == 4 && it[1] >= 14) }
     /** Physical RAM Android reports, in bytes; 0 if unavailable. */
     fun memoryBytes(c: Context): Long = try {
         val m = android.app.ActivityManager.MemoryInfo()

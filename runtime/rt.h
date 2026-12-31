@@ -9,6 +9,19 @@ static inline i64 sc(long n,u64 a=0,u64 b=0,u64 c=0,u64 d=0,u64 e=0,u64 f=0){ re
   asm volatile("svc #0":"+r"(x0):"r"(x8),"r"(x1),"r"(x2),"r"(x3),"r"(x4),"r"(x5):"memory","cc"); return x0; }
 enum{ N_ioctl=29,N_mkdirat=34,N_unlinkat=35,N_symlinkat=36,N_faccessat=48,N_ftruncate=46,N_openat=56,N_close=57,N_lseek=62,N_read=63,N_write=64,N_pread=67,N_readlinkat=78,N_fstat=80,N_exit=93,N_exit_group=94,N_futex=98,N_clock=113,N_kill=129,N_tgkill=131,N_sigaltstack=132,N_sigaction=134,N_sigprocmask=135,N_prctl=167,N_getpid=172,N_getuid=174,N_getgid=176,N_gettid=178,N_munmap=215,N_execve=221,N_mmap=222,N_mprotect=226,N_seccomp=277,N_memfd=279 };
 enum{ EPERM=1,ENOENT=2,EINTR=4,EBADF=9,EAGAIN=11,ENOMEM=12,EFAULT=14,EEXIST=17,EINVAL=22,ENOTTY=25,ENAMETOOLONG=36,ENOSYS=38,ENODATA=61,EOPNOTSUPP=95 };
+// MAP_FIXED_NOREPLACE appeared in Linux 4.17. On older kernels, reserve the exact
+// range with a non-destructive hint mapping before replacing only that reservation.
+static inline i64 map_fixed_noreplace(u64 addr,u64 len,u64 prot,u64 flags,i64 fd,u64 off){
+  i64 r=sc(N_mmap,addr,len,prot,flags|0x100000,(u64)fd,off);
+  if(r==(i64)addr)return r;
+  if(r>=0)sc(N_munmap,(u64)r,len);
+  i64 held=sc(N_mmap,addr,len,0,0x22,-1,0);
+  if(held!=(i64)addr){ if(held>=0)sc(N_munmap,(u64)held,len); return held<0?held:-ENOMEM; }
+  i64 mapped=sc(N_mmap,addr,len,prot,(flags&~0x100000ul)|0x10,(u64)fd,off);
+  if(mapped!=(i64)addr){ if(mapped>=0)sc(N_munmap,(u64)mapped,len); sc(N_munmap,addr,len); return mapped<0?mapped:-ENOMEM; }
+  return mapped;
+}
+
 extern "C" { void*memcpy(void*,const void*,u64); void*memset(void*,int,u64); int memcmp(const void*,const void*,u64); u64 strlen(const char*); }
 static inline bool eq(const char*a,const char*b){ while(*a&&*a==*b)a++,b++; return *a==*b; }
 static inline bool pre(const char*s,const char*p){ while(*p)if(*s++!=*p++)return false; return true; }
